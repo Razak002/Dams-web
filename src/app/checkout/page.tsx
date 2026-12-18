@@ -36,7 +36,7 @@ const checkoutSchema = z.object({
   city: z.string().min(2, "City / LGA is required."),
   state: z.string().min(2, "Please select your state."),
   deliveryNotes: z.string().optional(),
-  paymentMethod: z.enum(["paystack", "whatsapp"]),
+  paymentMethod: z.enum(["flutterwave", "whatsapp"]),
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
@@ -61,7 +61,7 @@ export default function CheckoutPage() {
     city: "",
     state: "Abuja (FCT)",
     deliveryNotes: "",
-    paymentMethod: "paystack",
+    paymentMethod: "flutterwave",
   });
 
   const [errors, setErrors] = React.useState<
@@ -138,7 +138,7 @@ export default function CheckoutPage() {
     setIsSubmitting(false);
 
     if (response.status === "success" && response.data?.authorizationUrl) {
-      toast.success("Redirecting to Paystack...");
+      toast.success("Redirecting to Flutterwave...");
       if (response.data.authorizationUrl.startsWith("http")) {
         window.location.assign(response.data.authorizationUrl);
       } else {
@@ -146,7 +146,7 @@ export default function CheckoutPage() {
       }
     } else {
       toast.error(
-        response.message || "Unable to initialize Paystack checkout."
+        response.message || "Unable to initialize Flutterwave checkout."
       );
     }
   };
@@ -313,18 +313,18 @@ export default function CheckoutPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setValues({ ...values, paymentMethod: "paystack" })
+                    setValues({ ...values, paymentMethod: "flutterwave" })
                   }
                   className={cn(
                     "p-5 border text-left transition-all cursor-pointer flex flex-col justify-between gap-3",
-                    values.paymentMethod === "paystack"
+                    values.paymentMethod === "flutterwave"
                       ? "border-[#013E37] bg-[#013E37]/5 ring-1 ring-[#013E37]"
                       : "border-[#171C1A]/20 hover:border-[#171C1A]"
                   )}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#013E37]">
-                      Paystack Online
+                      Flutterwave Online
                     </span>
                     <CreditCard className="w-4 h-4 text-[#013E37]" />
                   </div>
@@ -424,11 +424,11 @@ export default function CheckoutPage() {
               className="uppercase tracking-[0.16em] text-xs font-semibold"
             >
               {isSubmitting ? (
-                <span>Connecting to Paystack...</span>
-              ) : values.paymentMethod === "paystack" ? (
+                <span>Connecting to Flutterwave...</span>
+              ) : values.paymentMethod === "flutterwave" ? (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Pay {formatNGN(total)} via Paystack</span>
+                  <span>Pay {formatNGN(total)} via Flutterwave</span>
                 </>
               ) : (
                 <>
@@ -441,7 +441,7 @@ export default function CheckoutPage() {
             <div className="flex items-center gap-2 text-[11px] text-[#777F7B]">
               <ShieldCheck className="w-4 h-4 text-[#013E37] shrink-0" />
               <span>
-                256-bit encrypted checkout powered by Paystack & DÁMS API.
+                256-bit encrypted checkout powered by Flutterwave & DÁMS API.
               </span>
             </div>
           </div>

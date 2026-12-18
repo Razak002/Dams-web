@@ -16,6 +16,7 @@ import {
   Mail,
   MessageCircle,
   Sparkles,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -66,13 +67,13 @@ const NEXT_STAGE_MAP: Partial<
     next: "QUOTED",
     label: "Send Quote & Deposit Link",
     guidance:
-      "Confirm the Quoted Price (₦ NGN), tick 'Generate Paystack Deposit Link', and save as Quoted so the patron can pay their deposit.",
+      "Confirm the Quoted Price (₦ NGN), tick 'Generate Flutterwave Deposit Link', and save as Quoted so the patron can pay their deposit.",
   },
   QUOTED: {
     next: "IN_PRODUCTION",
     label: "Begin Production",
     guidance:
-      "Share the Paystack Deposit Link with the patron below. Once their deposit is confirmed, advance to In Production.",
+      "Share the Flutterwave Deposit Link with the patron below. Once their deposit is confirmed, advance to In Production.",
   },
   IN_PRODUCTION: {
     next: "READY_FOR_DISPATCH",
@@ -205,7 +206,7 @@ function AdminCustomOrdersContent() {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
-      toast.success("Paystack deposit link copied to clipboard.");
+      toast.success("Flutterwave deposit link copied to clipboard.");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       toast.error("Unable to copy link.");
@@ -223,7 +224,7 @@ function AdminCustomOrdersContent() {
         </h1>
         <p className="text-xs text-[#777F7B] mt-1.5">
           Workflow: <strong>New</strong> → <strong>Reviewing</strong> →{" "}
-          <strong>Quoted</strong> (generate &amp; share Paystack deposit link) →{" "}
+          <strong>Quoted</strong> (generate &amp; share Flutterwave deposit link) →{" "}
           <strong>In Production</strong> →{" "}
           <strong>Ready for Dispatch</strong> → <strong>Delivered</strong>
         </p>
@@ -296,9 +297,22 @@ function AdminCustomOrdersContent() {
               </thead>
               <tbody className="divide-y divide-[#171C1A]/10">
                 {items.map((item) => (
-                  <tr key={item.id || item.referenceId} className="hover:bg-[#FAF9F6]/60">
+                  <tr
+                    key={item.id || item.referenceId}
+                    className={
+                      item.depositIssue
+                        ? "bg-red-50/40 hover:bg-red-50/70"
+                        : "hover:bg-[#FAF9F6]/60"
+                    }
+                  >
                     <td className="py-3.5 px-5 font-mono text-xs font-bold text-[#013E37]">
                       {item.referenceId}
+                      {item.depositIssue && (
+                        <div className="mt-1 flex items-center gap-1 font-sans">
+                          <AlertTriangle className="w-3 h-3 text-red-600" />
+                          <AdminStatusBadge status={item.depositIssue} />
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-5">
                       <p className="font-semibold text-xs text-[#171C1A]">
@@ -365,6 +379,25 @@ function AdminCustomOrdersContent() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6">
+              {/* Deposit Issue Alert Banner */}
+              {selected.depositIssue && (
+                <div className="p-4 bg-red-50 border border-red-300 flex items-start gap-3 text-red-900">
+                  <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                  <div className="text-xs space-y-1">
+                    <p className="font-bold uppercase tracking-wider">
+                      Deposit Anomaly: {selected.depositIssue.replace(/_/g, " ")}
+                    </p>
+                    <p>
+                      {selected.depositIssue === "DUPLICATE_PAYMENT"
+                        ? "Two deposit links were paid for this commission. Refund one of the payments to the patron via Flutterwave."
+                        : selected.depositIssue === "AMOUNT_MISMATCH"
+                          ? "The deposit received does not match the quoted amount. Confirm the payment in Flutterwave before starting production."
+                          : "Deposit anomaly recorded. Review the payment in Flutterwave."}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Visual Pipeline Stepper */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -551,14 +584,14 @@ function AdminCustomOrdersContent() {
                     onChange={(e) => setGenerateDepositLink(e.target.checked)}
                     className="accent-[#013E37] w-4 h-4"
                   />
-                  <span>Generate Paystack Deposit Link for Patron</span>
+                  <span>Generate Flutterwave Deposit Link for Patron</span>
                 </label>
 
                 {selected.depositPaymentUrl && (
                   <div className="p-4 bg-[#FAF9F6] border border-[#013E37]/25 space-y-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold uppercase tracking-wider text-[#013E37]">
-                        Paystack Deposit Link Ready
+                        Flutterwave Deposit Link Ready
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         <button
@@ -606,7 +639,7 @@ function AdminCustomOrdersContent() {
                             )}&body=${encodeURIComponent(
                               `Hello ${selected.fullName},\n\nYour DÁMS bespoke commission (${selected.referenceId}) has been quoted at ${formatNGN(
                                 selected.quotedPriceNGN || selected.budgetNGN
-                              )}.\n\nPlease complete your deposit using this Paystack link:\n${selected.depositPaymentUrl}\n\nThank you,\nDÁMS Abuja Atelier`
+                              )}.\n\nPlease complete your deposit using this Flutterwave link:\n${selected.depositPaymentUrl}\n\nThank you,\nDÁMS Abuja Atelier`
                             )}`}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-[#171C1A]/20 bg-white text-[#171C1A] font-semibold hover:bg-[#171C1A]/5"
                           >

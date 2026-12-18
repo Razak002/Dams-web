@@ -249,7 +249,8 @@ function AdminOrdersContent() {
             className="h-11 px-3 border border-[#171C1A]/20 text-xs bg-white focus:border-[#013E37] focus:outline-none"
           >
             <option value="ALL">All Channels</option>
-            <option value="paystack">Paystack</option>
+            <option value="flutterwave">Flutterwave</option>
+            <option value="paystack">Paystack (legacy)</option>
             <option value="whatsapp">WhatsApp</option>
             <option value="walk-in">Abuja Walk-In</option>
           </select>

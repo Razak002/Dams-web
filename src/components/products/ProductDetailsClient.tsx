@@ -193,7 +193,7 @@ export function ProductDetailsClient({ product }: ProductDetailsClientProps) {
               </Button>
 
               <p className="text-[11px] text-center text-[#777F7B]">
-                Pay securely via Paystack (Card / Transfer / USSD) or place a direct WhatsApp Concierge order at checkout.
+                Pay securely via Flutterwave (Card / Transfer / USSD) or place a direct WhatsApp Concierge order at checkout.
               </p>
             </div>
 

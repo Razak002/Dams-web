@@ -244,9 +244,9 @@ export default function AdminOrderDetailPage() {
             </p>
             <p>
               {order.fulfilmentIssue === "STOCK_CONFLICT"
-                ? "Paid order could not deduct stock; restock EU sizes or issue a Paystack refund."
+                ? "Paid order could not deduct stock; restock EU sizes or issue a Flutterwave refund."
                 : order.fulfilmentIssue === "REFUND_REQUIRED"
-                  ? "Paid order was cancelled; process Paystack refund to the patron."
+                  ? "Paid order was cancelled; process Flutterwave refund to the patron."
                   : "Payment anomaly recorded in paymentLog. Review audit trail below."}
             </p>
           </div>
@@ -516,7 +516,7 @@ export default function AdminOrderDetailPage() {
                 <p className="text-xs mt-1 text-[#777F7B] leading-relaxed">
                   Cancelling this paid order will automatically restore EU size
                   stock in inventory and flag the order as{" "}
-                  <strong>REFUND_REQUIRED</strong> for Paystack reconciliation.
+                  <strong>REFUND_REQUIRED</strong> for Flutterwave reconciliation.
                 </p>
               </div>
             </div>

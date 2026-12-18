@@ -31,4 +31,4 @@ DÁMS is an Abuja-based, family-owned Nigerian footwear manufacturing brand craf
 ## Contact & Ordering Channels
 - **Email**: concierge@damsfootwear.ng
 - **Location**: Abuja (FCT), Nigeria
-- **Checkout Options**: Paystack online checkout (NGN Card, Bank Transfer, USSD) or direct WhatsApp Concierge order formatting.
+- **Checkout Options**: Flutterwave online checkout (NGN Card, Bank Transfer, USSD) or direct WhatsApp Concierge order formatting.

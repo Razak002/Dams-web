@@ -239,7 +239,7 @@ export default function CartPage() {
               <div className="pt-2 flex items-center gap-2 text-xs text-[#777F7B]">
                 <ShieldCheck className="w-4 h-4 text-[#013E37] shrink-0" />
                 <span>
-                  Paystack Secured (NGN Card, Bank Transfer, USSD) or WhatsApp Concierge Order.
+                  Flutterwave Secured (NGN Card, Bank Transfer, USSD) or WhatsApp Concierge Order.
                 </span>
               </div>
             </div>

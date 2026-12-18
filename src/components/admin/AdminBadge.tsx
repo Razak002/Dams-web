@@ -29,6 +29,9 @@ const STATUS_STYLES: Record<string, string> = {
   REFUND_REQUIRED: "bg-amber-100 text-amber-900 border-amber-300",
   AMOUNT_MISMATCH: "bg-red-100 text-red-800 border-red-300",
   PAID_AFTER_CANCEL: "bg-red-100 text-red-800 border-red-300",
+
+  // Bespoke Deposit Issues
+  DUPLICATE_PAYMENT: "bg-red-100 text-red-800 border-red-300",
 };
 
 export function AdminStatusBadge({

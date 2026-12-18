@@ -12,20 +12,29 @@ import type { VerifyOrderResponse } from "@/types/order";
 
 function VerifyOrderContent() {
   const searchParams = useSearchParams();
+  // Flutterwave redirects with ?status=successful|cancelled|failed&tx_ref=...&transaction_id=...
   const reference =
-    searchParams.get("reference") || searchParams.get("trxref") || "";
+    searchParams.get("tx_ref") || searchParams.get("reference") || "";
+  const transactionId = searchParams.get("transaction_id") || undefined;
+  const redirectStatus = searchParams.get("status")?.toLowerCase();
+  // Only an explicit cancel skips verification. Every other status (including
+  // "failed" or unexpected values) is checked with the API, which asks
+  // Flutterwave directly — the URL param is user-editable and not authoritative.
+  const wasCancelled = redirectStatus === "cancelled";
   const amountParam = Number(searchParams.get("amount")) || undefined;
 
   const clearCart = useCartStore((s) => s.clearCart);
-  const [loading, setLoading] = React.useState(() => Boolean(reference));
+  const [loading, setLoading] = React.useState(
+    () => Boolean(reference) && !wasCancelled
+  );
   const [order, setOrder] = React.useState<VerifyOrderResponse | null>(null);
 
   React.useEffect(() => {
-    if (!reference) return;
+    if (!reference || wasCancelled) return;
     let active = true;
 
     async function checkPayment() {
-      const result = await verifyOrder(reference, amountParam);
+      const result = await verifyOrder(reference, amountParam, transactionId);
       if (!active) return;
 
       setOrder(result);
@@ -40,14 +49,14 @@ function VerifyOrderContent() {
     return () => {
       active = false;
     };
-  }, [reference, amountParam, clearCart]);
+  }, [reference, amountParam, transactionId, wasCancelled, clearCart]);
 
   if (loading) {
     return (
       <div className="min-h-[65vh] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <Loader2 className="w-9 h-9 text-[#013E37] animate-spin" />
         <h1 className="font-serif text-2xl text-[#171C1A]">
-          Verifying Your Payment with Paystack...
+          Verifying Your Payment with Flutterwave...
         </h1>
         <p className="text-sm text-[#777F7B]">
           Reference: <span className="font-mono">{reference}</span>
@@ -58,6 +67,7 @@ function VerifyOrderContent() {
 
   const isFailed =
     !reference ||
+    wasCancelled ||
     !order ||
     order.status === "FAILED" ||
     order.status === "failed";
@@ -126,7 +136,7 @@ function VerifyOrderContent() {
           </div>
           <div className="flex justify-between">
             <dt className="text-[#777F7B] uppercase tracking-wider">
-              Paystack Reference
+              Flutterwave Reference
             </dt>
             <dd className="font-mono text-[#171C1A]">{order.reference}</dd>
           </div>

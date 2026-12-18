@@ -98,7 +98,7 @@ export interface AdminOrder {
   orderId: string;
   reference?: string;
   paymentReference?: string;
-  paymentMethod: "paystack" | "whatsapp" | "walk-in";
+  paymentMethod: "flutterwave" | "paystack" | "whatsapp" | "walk-in";
   status: AdminOrderStatus;
   fulfilmentIssue: FulfilmentIssue;
   customerName: string;
@@ -229,6 +229,8 @@ export interface AdminCollectionPayload {
 
 // ── E. Custom Shoe Commissions ───────────────────────────────────────────────
 
+export type DepositIssue = "AMOUNT_MISMATCH" | "DUPLICATE_PAYMENT";
+
 export interface AdminCustomOrder {
   id: string;
   referenceId: string;
@@ -240,6 +242,8 @@ export interface AdminCustomOrder {
   quotedPriceNGN?: number;
   workshopNotes?: string;
   depositPaymentUrl?: string;
+  /** Set by the API when a deposit payment needs admin attention. */
+  depositIssue?: DepositIssue | null;
   sampleImageUrl?: string;
   fullName: string;
   email: string;

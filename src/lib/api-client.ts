@@ -396,7 +396,7 @@ export async function initializeCheckout(
     if (!res.ok) {
       return {
         status: "error",
-        message: data.message || "Unable to initialize Paystack checkout.",
+        message: data.message || "Unable to initialize Flutterwave checkout.",
         errors: data.errors,
       };
     }
@@ -410,7 +410,7 @@ export async function initializeCheckout(
       data: {
         orderId: `ORD-${mockRef}`,
         reference: mockRef,
-        authorizationUrl: `/checkout/verify?reference=${mockRef}`,
+        authorizationUrl: `/checkout/verify?status=successful&tx_ref=${mockRef}`,
         subtotal: 0,
         shippingFee: 0,
         totalAmount: 0,
@@ -422,11 +422,15 @@ export async function initializeCheckout(
 
 export async function verifyOrder(
   reference: string,
-  fallbackAmount?: number
+  fallbackAmount?: number,
+  transactionId?: string
 ): Promise<VerifyOrderResponse> {
   try {
+    const query = transactionId
+      ? `?transaction_id=${encodeURIComponent(transactionId)}`
+      : "";
     const res = await fetch(
-      `${API_BASE_URL}/checkout/verify/${encodeURIComponent(reference)}`,
+      `${API_BASE_URL}/checkout/verify/${encodeURIComponent(reference)}${query}`,
       {
         credentials: "include",
         headers: buildHeaders(),

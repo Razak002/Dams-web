@@ -7,7 +7,7 @@ export interface CheckoutCustomerDetails {
   city: string;
   state: string;
   deliveryNotes?: string;
-  paymentMethod: "paystack" | "whatsapp";
+  paymentMethod: "flutterwave" | "whatsapp";
 }
 
 export interface CartValidateItem {
