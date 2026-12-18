@@ -173,25 +173,32 @@ export async function getNewArrivals(limit = 8): Promise<Product[]> {
   return [];
 }
 
+/**
+ * Returns null only when the API says the product does not exist (404).
+ * Timeouts, network failures and 5xx responses throw, so the page shows the
+ * error boundary (with retry) instead of a misleading 404.
+ */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/products/${encodeURIComponent(slug)}`,
-      {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(4000),
-      }
-    );
-
-    if (res.ok) {
-      const json = await res.json();
-      return (json.data || json) as Product;
+  const res = await fetch(
+    `${API_BASE_URL}/products/${encodeURIComponent(slug)}`,
+    {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
     }
-  } catch {
-    // Return null when product is not found or API is unavailable
+  );
+
+  if (res.status === 404) {
+    return null;
   }
 
-  return null;
+  if (!res.ok) {
+    throw new Error(
+      `Product request for "${slug}" failed with status ${res.status}.`
+    );
+  }
+
+  const json = await res.json();
+  return (json.data || json) as Product;
 }
 
 export async function getProductStock(

@@ -9,8 +9,15 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
+// Cache Components requires at least one param. If the API is unreachable at
+// build time, fall back to a placeholder; real slugs still render on request.
+const PLACEHOLDER_SLUG = "__placeholder__";
+
 export async function generateStaticParams() {
   const products = await getProducts({ limit: 50 });
+  if (products.length === 0) {
+    return [{ slug: PLACEHOLDER_SLUG }];
+  }
   return products.map((product) => ({
     slug: product.slug,
   }));
@@ -20,7 +27,17 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  if (slug === PLACEHOLDER_SLUG) {
+    return { title: "Pair Not Found" };
+  }
+
+  let product;
+  try {
+    product = await getProductBySlug(slug);
+  } catch {
+    // The page body surfaces the error; keep metadata generic.
+    return { title: "DÁMS Footwear" };
+  }
 
   if (!product) {
     return {
@@ -49,6 +66,9 @@ async function ProductDetailsContent({
   paramsPromise: Promise<{ slug: string }>;
 }) {
   const { slug } = await paramsPromise;
+  if (slug === PLACEHOLDER_SLUG) {
+    notFound();
+  }
   const product = await getProductBySlug(slug);
 
   if (!product) {

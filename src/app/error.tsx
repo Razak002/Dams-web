@@ -6,10 +6,10 @@ import { RefreshCw, Home } from "lucide-react";
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   React.useEffect(() => {
     console.error("DÁMS Storefront Error:", error);
@@ -34,7 +34,7 @@ export default function GlobalError({
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => retry()}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-[#013E37] hover:bg-[#025249] text-[#FFEEB3] text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
