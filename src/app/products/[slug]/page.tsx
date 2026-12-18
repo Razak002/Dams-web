@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getProducts } from "@/lib/api-client";
+import { SITE_URL } from "@/lib/site";
 import { ProductDetailsClient } from "@/components/products/ProductDetailsClient";
 import { ProductDetailSkeleton } from "@/components/ui/SkeletonLoaders";
 
@@ -90,7 +91,7 @@ async function ProductDetailsContent({
     },
     offers: {
       "@type": "Offer",
-      url: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/products/${product.slug}`,
+      url: `${SITE_URL}/products/${product.slug}`,
       priceCurrency: "NGN",
       price: product.price,
       availability:

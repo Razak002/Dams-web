@@ -4,6 +4,7 @@ import { DM_Serif_Display, Manrope } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { StorefrontShell } from "@/components/layout/StorefrontShell";
+import { SITE_URL } from "@/lib/site";
 
 const dmSerif = DM_Serif_Display({
   weight: "400",
@@ -19,9 +20,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "DÁMS Footwear | Made Locally. Worn Everywhere.",
     template: "%s | DÁMS Footwear Nigeria",
