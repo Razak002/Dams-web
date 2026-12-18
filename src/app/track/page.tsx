@@ -8,9 +8,13 @@ import { useSearchParams } from "next/navigation";
 import { Search, Loader2, Sparkles, Package, CheckCircle2 } from "lucide-react";
 import { trackCustomShoeOrder, trackOrder } from "@/lib/api-client";
 import { cn, formatNGN } from "@/lib/utils";
+import {
+  getOrderStatusLabel,
+  PICKUP_LOCATION_LABEL,
+} from "@/lib/order-status";
 import type {
   CustomOrderTrackingData,
-  OrderTimelineEntry,
+  OrderTrackingData,
 } from "@/types/order";
 
 type TrackMode = "bespoke" | "order";
@@ -32,12 +36,8 @@ function TrackPageContent() {
 
   const [bespokeResult, setBespokeResult] =
     React.useState<CustomOrderTrackingData | null>(null);
-  const [orderResult, setOrderResult] = React.useState<{
-    orderId: string;
-    status: string;
-    timeline: OrderTimelineEntry[];
-    trackingNote?: string;
-  } | null>(null);
+  const [orderResult, setOrderResult] =
+    React.useState<OrderTrackingData | null>(null);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -274,8 +274,36 @@ function TrackPageContent() {
                 </p>
               </div>
               <span className="px-3.5 py-1.5 rounded-full bg-[#013E37] text-[#FFEEB3] text-xs font-bold uppercase tracking-wider">
-                {orderResult.status.replace(/_/g, " ")}
+                {getOrderStatusLabel(
+                  orderResult.status,
+                  orderResult.fulfilmentMethod
+                )}
               </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-[#F9F7F4] p-4 rounded-xl border border-[#EBE7DF]">
+              <div>
+                <p className="text-[#777F7B] uppercase tracking-wider">
+                  Fulfilment
+                </p>
+                <p className="font-semibold text-[#171C1A] mt-0.5">
+                  {orderResult.fulfilmentMethod === "pickup"
+                    ? PICKUP_LOCATION_LABEL
+                    : "Delivery to your address"}
+                </p>
+              </div>
+              {orderResult.deliveryNotes && (
+                <div>
+                  <p className="text-[#777F7B] uppercase tracking-wider">
+                    {orderResult.fulfilmentMethod === "pickup"
+                      ? "Order Notes"
+                      : "Delivery Notes"}
+                  </p>
+                  <p className="text-[#171C1A] mt-0.5">
+                    {orderResult.deliveryNotes}
+                  </p>
+                </div>
+              )}
             </div>
 
             {orderResult.trackingNote && (

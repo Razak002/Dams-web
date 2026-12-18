@@ -1,6 +1,7 @@
 import type { UserRole } from "@/types/auth";
 import type {
   CustomOrderCommissionStatus,
+  FulfilmentMethod,
   OrderTimelineEntry,
 } from "@/types/order";
 import type {
@@ -64,6 +65,7 @@ export type AdminOrderStatus =
   | "PAID"
   | "IN_WORKSHOP"
   | "DISPATCHED"
+  | "READY_FOR_PICKUP"
   | "DELIVERED"
   | "CANCELLED"
   | "FAILED";
@@ -104,11 +106,14 @@ export interface AdminOrder {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  shippingAddress: {
+  fulfilmentMethod?: FulfilmentMethod;
+  deliveryNotes?: string | null;
+  /** Empty/absent for pickup orders. */
+  shippingAddress?: {
     street: string;
     city: string;
     state: string;
-  };
+  } | null;
   items: AdminOrderItem[];
   subtotal: number;
   shippingFee: number;
@@ -143,11 +148,15 @@ export interface CreateManualOrderPayload {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  shippingAddress: {
+  /** Omitted → API defaults walk-in to pickup and WhatsApp to delivery. */
+  fulfilmentMethod?: FulfilmentMethod;
+  /** Required when fulfilmentMethod is "delivery". */
+  shippingAddress?: {
     street: string;
     city: string;
     state: string;
   };
+  deliveryNotes?: string;
   items: {
     productId: string;
     size: number;

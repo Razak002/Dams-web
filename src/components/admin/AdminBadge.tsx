@@ -7,6 +7,7 @@ const STATUS_STYLES: Record<string, string> = {
   PAID: "bg-emerald-50 text-emerald-800 border-emerald-200",
   IN_WORKSHOP: "bg-[#013E37]/10 text-[#013E37] border-[#013E37]/25",
   DISPATCHED: "bg-sky-50 text-sky-800 border-sky-200",
+  READY_FOR_PICKUP: "bg-violet-50 text-violet-800 border-violet-200",
   DELIVERED: "bg-emerald-100 text-emerald-900 border-emerald-300",
   CANCELLED: "bg-neutral-100 text-neutral-600 border-neutral-200",
   FAILED: "bg-red-50 text-red-700 border-red-200",
@@ -54,6 +55,29 @@ export function AdminStatusBadge({
       )}
     >
       {status.replace(/_/g, " ")}
+    </span>
+  );
+}
+
+export function FulfilmentBadge({
+  method,
+  className,
+}: {
+  method?: string | null;
+  className?: string;
+}) {
+  const isPickup = method === "pickup";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border whitespace-nowrap",
+        isPickup
+          ? "bg-[#FFEEB3]/60 text-[#013E37] border-[#013E37]/20"
+          : "bg-sky-50 text-sky-800 border-sky-200",
+        className
+      )}
+    >
+      {isPickup ? "Pickup" : "Delivery"}
     </span>
   );
 }

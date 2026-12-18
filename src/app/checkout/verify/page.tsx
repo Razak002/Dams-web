@@ -8,6 +8,10 @@ import { CheckCircle2, XCircle, Loader2, ArrowRight } from "lucide-react";
 import { verifyOrder } from "@/lib/api-client";
 import { useCartStore } from "@/store/use-cart-store";
 import { formatNGN } from "@/lib/utils";
+import {
+  getOrderStatusLabel,
+  PICKUP_LOCATION_LABEL,
+} from "@/lib/order-status";
 import type { VerifyOrderResponse } from "@/types/order";
 
 function VerifyOrderContent() {
@@ -106,6 +110,8 @@ function VerifyOrderContent() {
     );
   }
 
+  const isPickup = order.fulfilmentMethod === "pickup";
+
   return (
     <div className="bg-[#FAF9F6] min-h-[75vh] py-16 px-4">
       <div className="max-w-xl mx-auto bg-white border border-[#171C1A]/15 p-8 sm:p-10 space-y-6">
@@ -121,7 +127,9 @@ function VerifyOrderContent() {
             Thank You for Your Commission
           </h1>
           <p className="text-sm text-[#777F7B] leading-relaxed">
-            Your payment has been verified and our Abuja workshop is preparing your pair for quality inspection and dispatch.
+            {isPickup
+              ? "Your payment has been verified and our Abuja workshop is preparing your pair. We'll contact you when it's ready for pickup at the atelier."
+              : "Your payment has been verified and our Abuja workshop is preparing your pair for quality inspection and dispatch."}
           </p>
         </div>
 
@@ -140,6 +148,44 @@ function VerifyOrderContent() {
             </dt>
             <dd className="font-mono text-[#171C1A]">{order.reference}</dd>
           </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-[#777F7B] uppercase tracking-wider">
+              Fulfilment
+            </dt>
+            <dd className="font-semibold text-[#171C1A] text-right">
+              {isPickup ? PICKUP_LOCATION_LABEL : "Delivery to your address"}
+            </dd>
+          </div>
+          {order.deliveryNotes && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-[#777F7B] uppercase tracking-wider shrink-0">
+                {isPickup ? "Order Notes" : "Delivery Notes"}
+              </dt>
+              <dd className="text-[#171C1A] text-right">
+                {order.deliveryNotes}
+              </dd>
+            </div>
+          )}
+          {order.subtotal > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-[#777F7B] uppercase tracking-wider">
+                Subtotal
+              </dt>
+              <dd className="text-[#171C1A]">{formatNGN(order.subtotal)}</dd>
+            </div>
+          )}
+          {!isPickup && order.subtotal > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-[#777F7B] uppercase tracking-wider">
+                Delivery Fee
+              </dt>
+              <dd className="text-[#171C1A]">
+                {order.shippingFee === 0
+                  ? "Complimentary"
+                  : formatNGN(order.shippingFee)}
+              </dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-[#777F7B] uppercase tracking-wider">
               Amount Paid
@@ -153,7 +199,7 @@ function VerifyOrderContent() {
               Order Status
             </dt>
             <dd className="font-semibold text-[#013E37] uppercase">
-              {order.status}
+              {getOrderStatusLabel(order.status, order.fulfilmentMethod)}
             </dd>
           </div>
         </dl>

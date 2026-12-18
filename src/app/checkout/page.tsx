@@ -12,6 +12,7 @@ import {
   CreditCard,
   ArrowLeft,
   ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { useCartStore } from "@/store/use-cart-store";
 import { initializeCheckout } from "@/lib/api-client";
@@ -31,15 +32,67 @@ const checkoutSchema = z.object({
   email: z.string().email("Enter a valid email for your receipt."),
   phone: z
     .string()
-    .min(10, "Enter an active Nigerian phone number for dispatch calls."),
-  address: z.string().min(5, "Street address & landmark are required."),
-  city: z.string().min(2, "City / LGA is required."),
-  state: z.string().min(2, "Please select your state."),
-  deliveryNotes: z.string().optional(),
+    .min(10, "Enter an active Nigerian phone number we can reach you on."),
+  address: z.string(),
+  city: z.string(),
+  state: z.string(),
+  deliveryNotes: z
+    .string()
+    .max(500, "Notes can be at most 500 characters.")
+    .optional(),
+  requiresDelivery: z.boolean(),
   paymentMethod: z.enum(["flutterwave", "whatsapp"]),
+}).superRefine((data, ctx) => {
+  // Address is only needed when the patron asks for dispatch.
+  if (!data.requiresDelivery) return;
+  if (data.address.trim().length < 5) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["address"],
+      message: "Street address & landmark are required.",
+    });
+  }
+  if (data.city.trim().length < 2) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["city"],
+      message: "City / LGA is required.",
+    });
+  }
+  if (data.state.trim().length < 2) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["state"],
+      message: "Please select your state.",
+    });
+  }
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+
+// API validation keys (400 response `errors`) → checkout form fields.
+const API_FIELD_MAP: Record<string, keyof CheckoutFormValues> = {
+  "shippingAddress.street": "address",
+  "shippingAddress.city": "city",
+  "shippingAddress.state": "state",
+  customerEmail: "email",
+  customerPhone: "phone",
+  deliveryNotes: "deliveryNotes",
+};
+
+function mapApiFieldErrors(
+  apiErrors?: Record<string, string[]>
+): Partial<Record<keyof CheckoutFormValues, string>> {
+  const mapped: Partial<Record<keyof CheckoutFormValues, string>> = {};
+  if (!apiErrors) return mapped;
+  for (const [key, messages] of Object.entries(apiErrors)) {
+    const field = API_FIELD_MAP[key];
+    if (field && messages?.[0] && !mapped[field]) {
+      mapped[field] = messages[0];
+    }
+  }
+  return mapped;
+}
 
 const emptySubscribe = () => () => {};
 
@@ -61,6 +114,7 @@ export default function CheckoutPage() {
     city: "",
     state: "Abuja (FCT)",
     deliveryNotes: "",
+    requiresDelivery: false,
     paymentMethod: "flutterwave",
   });
 
@@ -73,7 +127,9 @@ export default function CheckoutPage() {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shippingFee = calculateShippingFee(values.state, subtotal);
+  const shippingFee = values.requiresDelivery
+    ? calculateShippingFee(values.state, subtotal)
+    : 0;
   const total = subtotal + shippingFee;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -120,11 +176,17 @@ export default function CheckoutPage() {
         customerName: `${parsed.data.firstName.trim()} ${parsed.data.lastName.trim()}`,
         customerEmail: parsed.data.email.trim(),
         customerPhone: parsed.data.phone.trim(),
-        shippingAddress: {
-          street: parsed.data.address.trim(),
-          city: parsed.data.city.trim(),
-          state: parsed.data.state,
-        },
+        fulfilmentMethod: parsed.data.requiresDelivery ? "delivery" : "pickup",
+        ...(parsed.data.requiresDelivery
+          ? {
+              shippingAddress: {
+                street: parsed.data.address.trim(),
+                city: parsed.data.city.trim(),
+                state: parsed.data.state,
+              },
+            }
+          : {}),
+        deliveryNotes: parsed.data.deliveryNotes?.trim() || undefined,
         items: items.map((item) => ({
           productId: item.productId,
           size: item.size,
@@ -145,6 +207,10 @@ export default function CheckoutPage() {
         router.push(response.data.authorizationUrl);
       }
     } else {
+      const fieldErrors = mapApiFieldErrors(response.errors);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+      }
       toast.error(
         response.message || "Unable to initialize Flutterwave checkout."
       );
@@ -238,7 +304,7 @@ export default function CheckoutPage() {
                   error={errors.email}
                 />
                 <Input
-                  label="Phone Number (For Rider Dispatch)"
+                  label="Phone Number"
                   placeholder="+234 803 000 0000"
                   value={values.phone}
                   onChange={(e) =>
@@ -248,6 +314,45 @@ export default function CheckoutPage() {
                 />
               </div>
 
+              <label
+                htmlFor="checkout-requires-delivery"
+                className={cn(
+                  "flex items-start gap-3 p-4 border cursor-pointer transition-colors",
+                  values.requiresDelivery
+                    ? "border-[#013E37] bg-[#013E37]/5"
+                    : "border-[#171C1A]/20 hover:border-[#171C1A]"
+                )}
+              >
+                <input
+                  id="checkout-requires-delivery"
+                  type="checkbox"
+                  checked={values.requiresDelivery}
+                  onChange={(e) => {
+                    setValues({ ...values, requiresDelivery: e.target.checked });
+                    setErrors((prev) => ({
+                      ...prev,
+                      address: undefined,
+                      city: undefined,
+                      state: undefined,
+                    }));
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[#013E37] cursor-pointer"
+                />
+                <span className="space-y-1">
+                  <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#171C1A]">
+                    <Truck className="w-4 h-4 text-[#013E37]" />
+                    Deliver to my address
+                  </span>
+                  <span className="block text-xs text-[#777F7B] leading-relaxed">
+                    {values.requiresDelivery
+                      ? "A dispatch fee for your state is added to your total."
+                      : "Leave unticked to pick up your pair from our Abuja atelier at no extra cost. We'll call you when it's ready."}
+                  </span>
+                </span>
+              </label>
+
+              {values.requiresDelivery && (
+              <>
               <Input
                 label="Street Address & Landmark"
                 placeholder="14 Adetokunbo Ademola Crescent, Wuse II"
@@ -290,13 +395,28 @@ export default function CheckoutPage() {
                       </option>
                     ))}
                   </select>
+                  {errors.state && (
+                    <p className="text-xs text-red-600">{errors.state}</p>
+                  )}
                 </div>
               </div>
+              </>
+              )}
 
               <Input
-                label="Delivery Instructions (Optional)"
-                placeholder="Gate code, preferred delivery time, or gift note"
+                label={
+                  values.requiresDelivery
+                    ? "Delivery Instructions (Optional)"
+                    : "Order Notes (Optional)"
+                }
+                placeholder={
+                  values.requiresDelivery
+                    ? "Gate code, preferred delivery time, or gift note"
+                    : "Preferred pickup time or gift note"
+                }
                 value={values.deliveryNotes}
+                maxLength={500}
+                error={errors.deliveryNotes}
                 onChange={(e) =>
                   setValues({ ...values, deliveryNotes: e.target.value })
                 }
@@ -401,18 +521,28 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-[#777F7B]">
-                  Dispatch ({values.state})
+                  {values.requiresDelivery
+                    ? `Dispatch (${values.state})`
+                    : "Pickup (Abuja Atelier)"}
                 </dt>
                 <dd className="font-semibold text-[#013E37]">
-                  {shippingFee === 0
-                    ? "Complimentary"
-                    : formatNGN(shippingFee)}
+                  {!values.requiresDelivery
+                    ? "Free"
+                    : shippingFee === 0
+                      ? "Complimentary"
+                      : formatNGN(shippingFee)}
                 </dd>
               </div>
               <div className="flex justify-between text-base font-bold text-[#171C1A] border-t border-[#171C1A]/10 pt-3">
                 <dt>Total Due</dt>
                 <dd>{formatNGN(total)}</dd>
               </div>
+              {values.requiresDelivery && (
+                <p className="text-[11px] text-[#777F7B] leading-relaxed">
+                  Dispatch fee shown is an estimate. The final amount is
+                  confirmed on the Flutterwave payment page.
+                </p>
+              )}
             </dl>
 
             <Button

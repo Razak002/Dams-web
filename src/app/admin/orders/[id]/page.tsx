@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Loader2,
   Truck,
+  Store,
   AlertTriangle,
   X,
 } from "lucide-react";
@@ -18,7 +19,11 @@ import {
 import type { AdminOrder, AdminOrderStatus } from "@/types/admin";
 import { formatNGN } from "@/lib/utils";
 import { useAuthStore } from "@/store/use-auth-store";
-import { AdminErrorBanner, AdminStatusBadge } from "@/components/admin/AdminBadge";
+import {
+  AdminErrorBanner,
+  AdminStatusBadge,
+  FulfilmentBadge,
+} from "@/components/admin/AdminBadge";
 import { Button } from "@/components/ui/Buttons";
 import { Input } from "@/components/ui/Inputs";
 import { toast } from "sonner";
@@ -102,8 +107,13 @@ export default function AdminOrderDetailPage() {
       setOrder(updated);
       setDispatchOpen(false);
       setCancelOpen(false);
-      toast.success(`Order updated to ${nextStatus.replace(/_/g, " ")}.`);
+      toast.success(
+        nextStatus === "DELIVERED" && order.fulfilmentMethod === "pickup"
+          ? "Order marked as collected by patron."
+          : `Order updated to ${nextStatus.replace(/_/g, " ")}.`
+      );
     } catch (err) {
+      // 409 = wrong step for this order's fulfilment method; show API message.
       toast.error(
         err instanceof AdminApiError
           ? err.message
@@ -143,8 +153,11 @@ export default function AdminOrderDetailPage() {
 
   if (!order) return null;
 
+  const isPickup = order.fulfilmentMethod === "pickup";
   const isPaidFlow =
-    order.status === "PAID" || order.status === "IN_WORKSHOP";
+    order.status === "PAID" ||
+    order.status === "IN_WORKSHOP" ||
+    order.status === "READY_FOR_PICKUP";
 
   return (
     <div className="space-y-6">
@@ -164,6 +177,7 @@ export default function AdminOrderDetailPage() {
               {order.orderId}
             </h1>
             <AdminStatusBadge status={order.status} />
+            <FulfilmentBadge method={order.fulfilmentMethod} />
             <span className="px-2.5 py-0.5 rounded-full bg-[#FAF9F6] border border-[#171C1A]/15 text-[11px] font-bold uppercase tracking-wider text-[#171C1A]">
               {order.paymentMethod}
             </span>
@@ -187,7 +201,8 @@ export default function AdminOrderDetailPage() {
               </Button>
             )}
 
-            {order.status === "IN_WORKSHOP" && (
+            {/* Delivery flow: IN_WORKSHOP → DISPATCHED → DELIVERED */}
+            {!isPickup && order.status === "IN_WORKSHOP" && (
               <Button
                 type="button"
                 variant="primary"
@@ -200,7 +215,7 @@ export default function AdminOrderDetailPage() {
               </Button>
             )}
 
-            {order.status === "DISPATCHED" && (
+            {!isPickup && order.status === "DISPATCHED" && (
               <Button
                 type="button"
                 variant="primary"
@@ -212,9 +227,36 @@ export default function AdminOrderDetailPage() {
               </Button>
             )}
 
+            {/* Pickup flow: IN_WORKSHOP → READY_FOR_PICKUP → DELIVERED (collected) */}
+            {isPickup && order.status === "IN_WORKSHOP" && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={updating}
+                onClick={() => handleTransition("READY_FOR_PICKUP")}
+              >
+                <Store className="w-4 h-4" />
+                <span>Mark Ready for Pickup</span>
+              </Button>
+            )}
+
+            {isPickup && order.status === "READY_FOR_PICKUP" && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={updating}
+                onClick={() => handleTransition("DELIVERED")}
+              >
+                Mark Collected
+              </Button>
+            )}
+
             {(order.status === "PENDING" ||
               order.status === "PAID" ||
-              order.status === "IN_WORKSHOP") && (
+              order.status === "IN_WORKSHOP" ||
+              order.status === "READY_FOR_PICKUP") && (
               <Button
                 type="button"
                 variant="outline"
@@ -298,11 +340,15 @@ export default function AdminOrderDetailPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#777F7B]">Shipping</span>
+                <span className="text-[#777F7B]">
+                  {isPickup ? "Pickup (Abuja atelier)" : "Shipping"}
+                </span>
                 <span className="font-semibold">
-                  {order.shippingFee === 0
-                    ? "Complimentary"
-                    : formatNGN(order.shippingFee)}
+                  {isPickup
+                    ? "No fee"
+                    : order.shippingFee === 0
+                      ? "Complimentary"
+                      : formatNGN(order.shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between text-sm font-bold text-[#013E37] pt-2 border-t border-[#171C1A]/10">
@@ -371,7 +417,7 @@ export default function AdminOrderDetailPage() {
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-white border border-[#171C1A]/10 p-6 space-y-3 text-xs">
             <h2 className="font-serif text-xl text-[#171C1A] border-b border-[#171C1A]/10 pb-2">
-              Patron &amp; Delivery
+              {isPickup ? "Patron & Pickup" : "Patron & Delivery"}
             </h2>
             <p className="font-semibold text-sm text-[#171C1A]">
               {order.customerName}
@@ -379,11 +425,31 @@ export default function AdminOrderDetailPage() {
             <p className="text-[#777F7B]">{order.customerEmail}</p>
             <p className="text-[#777F7B]">{order.customerPhone}</p>
             <div className="pt-2 border-t border-[#171C1A]/10 space-y-0.5 text-[#171C1A]">
-              <p>{order.shippingAddress.street}</p>
-              <p>
-                {order.shippingAddress.city}, {order.shippingAddress.state}
-              </p>
+              {isPickup ? (
+                <p className="font-semibold text-[#013E37]">
+                  Pickup at Abuja atelier
+                </p>
+              ) : order.shippingAddress ? (
+                <>
+                  <p>{order.shippingAddress.street}</p>
+                  <p>
+                    {order.shippingAddress.city}, {order.shippingAddress.state}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[#777F7B]">No address on file.</p>
+              )}
             </div>
+            {order.deliveryNotes && (
+              <div className="pt-2 border-t border-[#171C1A]/10 space-y-0.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#777F7B]">
+                  {isPickup ? "Order Notes" : "Delivery Notes"}
+                </p>
+                <p className="text-[#171C1A] whitespace-pre-line">
+                  {order.deliveryNotes}
+                </p>
+              </div>
+            )}
           </div>
 
           {(order.dispatch?.riderName ||

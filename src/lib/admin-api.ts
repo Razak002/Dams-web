@@ -95,6 +95,7 @@ export async function getAdminAnalyticsOverview(): Promise<AnalyticsOverview> {
 export interface AdminOrdersFilter {
   status?: string;
   paymentMethod?: string;
+  fulfilmentMethod?: string;
   fulfilmentIssue?: string;
   state?: string;
   from?: string;

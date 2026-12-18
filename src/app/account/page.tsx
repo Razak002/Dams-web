@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/use-auth-store";
+import { getOrderStatusLabel } from "@/lib/order-status";
 import {
   getMyOrders,
   getWishlist,
@@ -659,8 +660,18 @@ export default function AccountPage() {
                             </p>
                           </div>
                           <div className="flex items-center gap-3">
+                            {order.fulfilmentMethod && (
+                              <span className="px-3 py-1 rounded-full border border-[#EBE7DF] bg-white text-[#4A5550] text-[11px] font-semibold uppercase tracking-wider">
+                                {order.fulfilmentMethod === "pickup"
+                                  ? "Pickup"
+                                  : "Delivery"}
+                              </span>
+                            )}
                             <span className="px-3 py-1 rounded-full bg-[#013E37]/10 text-[#013E37] text-[11px] font-bold uppercase tracking-wider">
-                              {order.status}
+                              {getOrderStatusLabel(
+                                order.status,
+                                order.fulfilmentMethod
+                              )}
                             </span>
                             <span className="font-serif text-lg text-[#171C1A]">
                               {formatNGN(order.totalAmount || 0)}

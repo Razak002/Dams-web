@@ -21,7 +21,12 @@ import {
 import type { AdminOrder, AdminProduct } from "@/types/admin";
 import { formatNGN, NIGERIAN_STATES } from "@/lib/utils";
 import { useAuthStore } from "@/store/use-auth-store";
-import { AdminErrorBanner, AdminStatusBadge } from "@/components/admin/AdminBadge";
+import {
+  AdminErrorBanner,
+  AdminStatusBadge,
+  FulfilmentBadge,
+} from "@/components/admin/AdminBadge";
+import type { FulfilmentMethod } from "@/types/order";
 import { Button } from "@/components/ui/Buttons";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/Inputs";
@@ -44,6 +49,7 @@ function AdminOrdersContent() {
   // Filters
   const [statusFilter, setStatusFilter] = React.useState(initialStatus);
   const [paymentFilter, setPaymentFilter] = React.useState("ALL");
+  const [fulfilmentFilter, setFulfilmentFilter] = React.useState("ALL");
   const [issueFilter, setIssueFilter] = React.useState("ALL");
   const [stateFilter, setStateFilter] = React.useState("ALL");
   const [fromDate, setFromDate] = React.useState("");
@@ -59,12 +65,14 @@ function AdminOrdersContent() {
 
   const [manualForm, setManualForm] = React.useState({
     paymentMethod: "walk-in" as "whatsapp" | "walk-in",
+    fulfilmentMethod: "pickup" as FulfilmentMethod,
     customerName: "",
     customerEmail: "",
     customerPhone: "",
     street: "",
     city: "Abuja",
     state: "Abuja (FCT)",
+    deliveryNotes: "",
     productId: "",
     size: 42,
     colour: "",
@@ -81,6 +89,7 @@ function AdminOrdersContent() {
         const res = await getAdminOrders({
           status: statusFilter,
           paymentMethod: paymentFilter,
+          fulfilmentMethod: fulfilmentFilter,
           fulfilmentIssue: issueFilter,
           state: stateFilter,
           from: fromDate,
@@ -109,6 +118,7 @@ function AdminOrdersContent() {
   }, [
     statusFilter,
     paymentFilter,
+    fulfilmentFilter,
     issueFilter,
     stateFilter,
     fromDate,
@@ -156,12 +166,17 @@ function AdminOrdersContent() {
         customerName: manualForm.customerName.trim(),
         customerEmail: manualForm.customerEmail.trim(),
         customerPhone: manualForm.customerPhone.trim(),
-        shippingAddress: {
-          street:
-            manualForm.street.trim() || "Abuja Atelier Walk-In Pickup",
-          city: manualForm.city.trim(),
-          state: manualForm.state,
-        },
+        fulfilmentMethod: manualForm.fulfilmentMethod,
+        ...(manualForm.fulfilmentMethod === "delivery"
+          ? {
+              shippingAddress: {
+                street: manualForm.street.trim(),
+                city: manualForm.city.trim(),
+                state: manualForm.state,
+              },
+            }
+          : {}),
+        deliveryNotes: manualForm.deliveryNotes.trim() || undefined,
         items: [
           {
             productId: manualForm.productId,
@@ -237,7 +252,8 @@ function AdminOrdersContent() {
             <option value="PAID">PAID</option>
             <option value="IN_WORKSHOP">IN WORKSHOP</option>
             <option value="DISPATCHED">DISPATCHED</option>
-            <option value="DELIVERED">DELIVERED</option>
+            <option value="READY_FOR_PICKUP">READY FOR PICKUP</option>
+            <option value="DELIVERED">DELIVERED / COLLECTED</option>
             <option value="CANCELLED">CANCELLED</option>
             <option value="FAILED">FAILED</option>
           </select>
@@ -269,7 +285,18 @@ function AdminOrdersContent() {
           </select>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <select
+            value={fulfilmentFilter}
+            onChange={(e) => setFulfilmentFilter(e.target.value)}
+            aria-label="Filter by fulfilment method"
+            className="h-10 px-3 border border-[#171C1A]/20 text-xs bg-white focus:border-[#013E37] focus:outline-none"
+          >
+            <option value="ALL">Pickup &amp; Delivery</option>
+            <option value="pickup">Pickup only</option>
+            <option value="delivery">Delivery only</option>
+          </select>
+
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}
@@ -328,7 +355,7 @@ function AdminOrdersContent() {
                 <tr>
                   <th className="py-3.5 px-5">Order</th>
                   <th className="py-3.5 px-5">Patron</th>
-                  <th className="py-3.5 px-5">Destination</th>
+                  <th className="py-3.5 px-5">Fulfilment</th>
                   <th className="py-3.5 px-5">Channel</th>
                   <th className="py-3.5 px-5">Status</th>
                   <th className="py-3.5 px-5 text-right">Total</th>
@@ -368,7 +395,14 @@ function AdminOrdersContent() {
                       </p>
                     </td>
                     <td className="py-3.5 px-5 text-xs text-[#171C1A]">
-                      {ord.shippingAddress?.city}, {ord.shippingAddress?.state}
+                      <FulfilmentBadge method={ord.fulfilmentMethod} />
+                      <p className="mt-1 text-[11px] text-[#777F7B]">
+                        {ord.fulfilmentMethod === "pickup"
+                          ? "Abuja atelier"
+                          : ord.shippingAddress
+                            ? `${ord.shippingAddress.city}, ${ord.shippingAddress.state}`
+                            : "—"}
+                      </p>
                     </td>
                     <td className="py-3.5 px-5 text-xs uppercase font-semibold text-[#777F7B]">
                       {ord.paymentMethod}
@@ -417,23 +451,46 @@ function AdminOrdersContent() {
               onSubmit={handleManualSubmit}
               className="p-6 overflow-y-auto space-y-4"
             >
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
                     Channel
                   </label>
                   <select
                     value={manualForm.paymentMethod}
+                    onChange={(e) => {
+                      const channel = e.target.value as "whatsapp" | "walk-in";
+                      setManualForm({
+                        ...manualForm,
+                        paymentMethod: channel,
+                        // Match the API defaults: walk-in → pickup, WhatsApp → delivery.
+                        fulfilmentMethod:
+                          channel === "walk-in" ? "pickup" : "delivery",
+                      });
+                    }}
+                    className="h-11 w-full px-3 border border-[#171C1A]/20 text-sm bg-white"
+                  >
+                    <option value="walk-in">Abuja Walk-In</option>
+                    <option value="whatsapp">WhatsApp Concierge</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
+                    Fulfilment
+                  </label>
+                  <select
+                    value={manualForm.fulfilmentMethod}
                     onChange={(e) =>
                       setManualForm({
                         ...manualForm,
-                        paymentMethod: e.target.value as "whatsapp" | "walk-in",
+                        fulfilmentMethod: e.target.value as FulfilmentMethod,
                       })
                     }
                     className="h-11 w-full px-3 border border-[#171C1A]/20 text-sm bg-white"
                   >
-                    <option value="walk-in">Abuja Walk-In (₦0 Ship)</option>
-                    <option value="whatsapp">WhatsApp Concierge</option>
+                    <option value="pickup">Pickup at Abuja atelier</option>
+                    <option value="delivery">Delivery to address</option>
                   </select>
                 </div>
 
@@ -456,7 +513,11 @@ function AdminOrdersContent() {
                   >
                     <option value="PAID">PAID</option>
                     <option value="IN_WORKSHOP">IN WORKSHOP</option>
-                    <option value="DELIVERED">DELIVERED</option>
+                    <option value="DELIVERED">
+                      {manualForm.fulfilmentMethod === "pickup"
+                        ? "COLLECTED"
+                        : "DELIVERED"}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -499,9 +560,11 @@ function AdminOrdersContent() {
                 }
               />
 
+              {manualForm.fulfilmentMethod === "delivery" && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Input
-                  label="Street / Note"
+                  label="Street"
+                  required
                   value={manualForm.street}
                   onChange={(e) =>
                     setManualForm({ ...manualForm, street: e.target.value })
@@ -534,6 +597,23 @@ function AdminOrdersContent() {
                   </select>
                 </div>
               </div>
+              )}
+
+              <Input
+                label={
+                  manualForm.fulfilmentMethod === "pickup"
+                    ? "Order Notes (Optional)"
+                    : "Delivery Notes (Optional)"
+                }
+                maxLength={500}
+                value={manualForm.deliveryNotes}
+                onChange={(e) =>
+                  setManualForm({
+                    ...manualForm,
+                    deliveryNotes: e.target.value,
+                  })
+                }
+              />
 
               {/* Product Line Item */}
               <div className="p-4 bg-[#FAF9F6] border border-[#171C1A]/10 space-y-3">

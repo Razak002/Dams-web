@@ -101,14 +101,20 @@ export function buildWhatsAppOrderUrl(
     itemLines,
     "",
     `Subtotal: ${formatNGN(subtotal)}`,
-    `Delivery (${customer.state}): ${shippingFee === 0 ? "Complimentary" : formatNGN(shippingFee)}`,
+    customer.requiresDelivery
+      ? `Delivery (${customer.state}): ${shippingFee === 0 ? "Complimentary" : formatNGN(shippingFee)}`
+      : "Fulfilment: Pickup at Abuja atelier (no delivery fee)",
     `*Total: ${formatNGN(total)}*`,
     "",
-    "*Customer & Delivery Details*",
+    customer.requiresDelivery
+      ? "*Customer & Delivery Details*"
+      : "*Customer Details*",
     `Name: ${customer.firstName} ${customer.lastName}`,
     `Phone: ${customer.phone}`,
     `Email: ${customer.email}`,
-    `Address: ${customer.address}, ${customer.city}, ${customer.state}`,
+    customer.requiresDelivery
+      ? `Address: ${customer.address}, ${customer.city}, ${customer.state}`
+      : "",
     customer.deliveryNotes ? `Notes: ${customer.deliveryNotes}` : "",
   ]
     .filter(Boolean)

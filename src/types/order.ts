@@ -7,8 +7,12 @@ export interface CheckoutCustomerDetails {
   city: string;
   state: string;
   deliveryNotes?: string;
+  requiresDelivery: boolean;
   paymentMethod: "flutterwave" | "whatsapp";
 }
+
+/** "pickup" = patron collects from the Abuja atelier; no dispatch fee. */
+export type FulfilmentMethod = "delivery" | "pickup";
 
 export interface CartValidateItem {
   productId: string;
@@ -48,11 +52,14 @@ export interface InitializeCheckoutPayload {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  shippingAddress: {
+  fulfilmentMethod: FulfilmentMethod;
+  /** Present only when fulfilmentMethod is "delivery". */
+  shippingAddress?: {
     street: string;
     city: string;
     state: string;
   };
+  deliveryNotes?: string;
   items: CartValidateItem[];
 }
 
@@ -68,6 +75,7 @@ export interface InitializeCheckoutResponse {
     shippingFee: number;
     totalAmount: number;
     status: "PENDING" | string;
+    fulfilmentMethod?: FulfilmentMethod;
   };
 }
 
@@ -92,6 +100,8 @@ export interface VerifyOrderResponse {
   status: "PAID" | "PENDING" | "FAILED" | "success" | "failed" | "pending";
   orderId: string;
   reference: string;
+  fulfilmentMethod?: FulfilmentMethod;
+  deliveryNotes?: string | null;
   fulfilmentIssue?: string | null;
   items: OrderItemSummary[];
   subtotal: number;
@@ -104,12 +114,16 @@ export interface VerifyOrderResponse {
 export interface OrderTrackingResponse {
   status: "success" | "error";
   message?: string;
-  data?: {
-    orderId: string;
-    status: string;
-    timeline: OrderTimelineEntry[];
-    trackingNote?: string;
-  };
+  data?: OrderTrackingData;
+}
+
+export interface OrderTrackingData {
+  orderId: string;
+  status: string;
+  fulfilmentMethod?: FulfilmentMethod;
+  deliveryNotes?: string | null;
+  timeline: OrderTimelineEntry[];
+  trackingNote?: string;
 }
 
 export interface PatronOrdersResponse {
