@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Our Story — Abuja-Based Nigerian Footwear Manufacturing",
   description:
     "Discover the heritage of DÁMS Footwear: a family-owned Nigerian footwear label crafting purely natural, 100% original leather shoes and slides in Abuja.",
+  alternates: { canonical: "/about" },
 };
 
 const PROCESS_STEPS = [

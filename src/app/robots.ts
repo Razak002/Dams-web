@@ -7,7 +7,20 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/collections", "/products/", "/about", "/contact", "/llms.txt", "/llm.txt"],
-        disallow: ["/checkout", "/checkout/verify", "/api/"],
+        // Private, account and utility pages: no value in search results.
+        disallow: [
+          "/admin",
+          "/account",
+          "/cart",
+          "/checkout",
+          "/login",
+          "/signup",
+          "/forgot-password",
+          "/reset-password",
+          "/verify-email",
+          "/track",
+          "/api/",
+        ],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

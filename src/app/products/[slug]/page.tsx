@@ -49,6 +49,7 @@ export async function generateMetadata({
   return {
     title: `${product.name} — ${product.subtitle}`,
     description: product.description,
+    alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
       title: `${product.name} | DÁMS Footwear Nigeria`,
       description: product.description,

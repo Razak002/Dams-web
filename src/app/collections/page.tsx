@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: "Collections — Handcrafted Nigerian Leather Shoes",
   description:
     "Browse DÁMS Men's, Women's, and Unisex leather footwear crafted in Abuja, Nigeria. Natural cork slides, derbies, penny loafers, woven mules, and Chelsea boots.",
+  // Filtered views (?category=…) all point back to the main catalogue.
+  alternates: { canonical: "/collections" },
 };
 
 async function CollectionsContent() {
